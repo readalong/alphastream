@@ -73,6 +73,8 @@ import type {
   ActionsResponse,
   NarrativeResponse,
   ActionsFilterParams,
+  MarketMechanics,
+  MarketMechanicsIndexes,
 } from "./types";
 
 // All Trading Engine calls are proxied through /api/trading/[...path]
@@ -386,6 +388,14 @@ export const api = {
 
   dealerFlow: (ticker: string) =>
     apiFetch<DealerFlowSnapshot>(`/api/dealer-flow/${ticker}`),
+
+  /** Plain-English tape context for both index proxies in one call. Never
+   *  404s: a ticker with no snapshot comes back as null under `.tickers`. */
+  marketMechanicsIndexes: () =>
+    apiFetch<MarketMechanicsIndexes>("/api/market-mechanics/indexes"),
+
+  marketMechanics: (ticker: string) =>
+    apiFetch<MarketMechanics>(`/api/market-mechanics?ticker=${ticker}`),
 
   backtestReviews: () => apiFetch<BacktestReviewsResponse>("/api/backtest/reviews"),
 

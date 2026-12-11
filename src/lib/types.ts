@@ -2707,3 +2707,86 @@ export interface TonightResponse {
   };
   warnings: string[];
 }
+
+/* ---------------------------------------------------------------------------
+ * Market mechanics — plain-English tape context
+ *
+ * GET /api/market-mechanics?ticker=SPY        one payload
+ * GET /api/market-mechanics/indexes           { tickers: { SPY, QQQ }, as_of }
+ *
+ * A TRANSLATION of the nightly dealer-flow snapshot, not a new computation:
+ * the engine already had net GEX, the gamma flip, the node ladder, vanna and
+ * charm, and emitted them as SQUEEZE_PRONE / VOL_CRUSH_PRESSURE. `numbers`
+ * carries those raw figures so the wording can be checked against its source.
+ *
+ * CONTEXT, NOT A DECISION. `is_decision` is always false and `caveat` is
+ * always present — the engine repo's docs/PRODUCT_RESET.md puts GEX in the
+ * Lab with no edge measured. Render it without a verb, a size or an order:
+ * only the futures plan and the stock slate issue decisions.
+ * ------------------------------------------------------------------------- */
+
+/** One of the four quadrants of (side of spot) x (dealers dampen or amplify). */
+export type MechanicsLevelName =
+  | "Trapdoor"        // support, dealers amplify through it
+  | "Cushion"         // support, dealers dampen into it
+  | "Ignition level"  // resistance, dealers amplify through it
+  | "Ceiling"         // resistance, dealers dampen into it
+  | "Level";
+
+export interface MechanicsLevel {
+  price: number;
+  name: MechanicsLevelName;
+  means: string;
+  side: "above" | "below";
+  distance_pct: number;
+  conviction: "very heavy" | "heavy" | "notable";
+}
+
+export interface MarketMechanics {
+  ticker: string;
+  /** May be OLDER than today when that night's --dealer-flow has not run.
+   *  Show it; do not hide the staleness. */
+  as_of: string | null;
+  spot: number;
+  is_decision: false;
+  caveat: string;
+  headline: string;
+  market_day: {
+    index: string | null;
+    breadth: string | null;
+    volatility: string | null;
+  };
+  mode: {
+    label: "Amplifier" | "Dampener" | "Unknown";
+    one_liner: string;
+    detail: string;
+    /** null when there is not enough options data to tell. */
+    amplifies: boolean | null;
+  };
+  /** null when no gamma flip sits inside the chain. */
+  tipping_point: {
+    price: number;
+    side: "above" | "below";
+    distance_pct: number;
+    means: string;
+  } | null;
+  levels: MechanicsLevel[];
+  drift_target: { price: number; direction: "up" | "down" | "sideways"; means: string } | null;
+  calm_market_effect: string | null;
+  what_to_watch: string[];
+  numbers: {
+    net_gex: number | null;
+    gamma_flip_strike: number | null;
+    net_vex_near_spot: number | null;
+    net_cex_front: number | null;
+    regime_code: string | null;
+    vanna_code: string | null;
+  };
+}
+
+export interface MarketMechanicsIndexes {
+  /** A ticker with no snapshot maps to null rather than being dropped, so
+   *  "no data for QQQ" and "QQQ was not requested" stay distinguishable. */
+  tickers: Record<string, MarketMechanics | null>;
+  as_of: string[];
+}

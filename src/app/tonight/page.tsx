@@ -18,6 +18,7 @@ import { AlertTriangle, ChevronDown, ChevronRight, Moon } from "lucide-react";
 import { useTonight } from "@/hooks/use-desk";
 import { cn } from "@/lib/utils";
 import { Chip, Panel, Stat, isNotFound } from "@/components/desk/primitives";
+import { TapeRead } from "@/components/desk/TapeRead";
 import type { DecisionCard, TonightResponse } from "@/lib/types";
 
 function verbTone(c: DecisionCard): "long" | "short" | "caution" | "muted" {
@@ -194,6 +195,12 @@ function TonightBody({ t }: { t: TonightResponse }) {
           <Link href="/book" className="text-[var(--accent)] hover:underline">Manage them on the Book</Link>.
         </p>
       )}
+      {/* Context, deliberately LAST and deliberately not a card: GEX is Lab
+          with no edge measured, so nothing above may look like it follows
+          from this. It explains how the tape is likely to behave, which is a
+          different claim from what to buy. */}
+      <TapeRead />
+
       <p className="text-xs text-[var(--text-muted)]">
         Cards are built after the close. Futures orders go in before 6 pm ET, when the next futures session
         opens; stock orders before the 9:30 am open. As of{" "}

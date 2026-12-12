@@ -13,14 +13,18 @@
  * exactly the one someone trades off. So: no verb, no size, no order, the
  * caveat always visible, and the whole block sits BELOW the decision cards
  * on /tonight so nothing above it can look like it follows from this.
+ *
+ * The AI read is the one field here a model wrote rather than the chain. It
+ * renders last, labelled, with the model named, and only when the engine has
+ * a cached read (no key or a failed call simply means no block).
  */
 
 import { useState } from "react";
-import { Activity, ChevronDown, ChevronRight } from "lucide-react";
+import { Activity, ChevronDown, ChevronRight, Sparkles } from "lucide-react";
 import { useMarketMechanics } from "@/hooks/use-mechanics";
 import { Chip, Panel } from "@/components/desk/primitives";
 import { cn } from "@/lib/utils";
-import type { MarketMechanics, MechanicsLevel } from "@/lib/types";
+import type { MarketMechanics, MechanicsLevel, TapeReadLLM } from "@/lib/types";
 
 /** Amplifier is the dangerous state, so it reads as caution, not as a side.
  *  Deliberately NOT long/short: this says nothing about direction. */
@@ -68,6 +72,55 @@ function Levels({ levels }: { levels: MechanicsLevel[] }) {
         );
       })}
     </ul>
+  );
+}
+
+/** What the model expects the next session to FEEL like. Deliberately not
+ *  coloured long/short: PINNED and VOLATILE are not directions, and tinting
+ *  TREND_UP green would turn a behaviour label into a buy. */
+function expectationLabel(e: NonNullable<TapeReadLLM["expectation"]>): string {
+  return {
+    PINNED: "a quiet session near here",
+    TREND_UP: "a sustained move up",
+    TREND_DOWN: "a sustained move down",
+    VOLATILE: "a wide-range session, either way",
+  }[e];
+}
+
+/**
+ * The LLM commentary.
+ *
+ * Sits BELOW everything computed from the chain, inside a labelled box, with
+ * the model named. It is the one field on this panel a machine wrote, and the
+ * engine's own measurement of a model opinion is negative so far
+ * (-0.2197 R over 42 resolved picks, INSUFFICIENT_DATA). So it reads as
+ * commentary that is being scored, never as a call.
+ */
+function AiRead({ r }: { r: TapeReadLLM }) {
+  return (
+    <div className="rounded-md border border-dashed border-[var(--border)] bg-[var(--bg-base)] p-3 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Sparkles className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+        <span className="text-xs uppercase tracking-wide text-[var(--text-muted)]">
+          AI read
+        </span>
+        <span className="font-mono text-[11px] text-[var(--text-muted)]">{r.model}</span>
+      </div>
+
+      <p className="text-sm text-[var(--text-primary)]">{r.read}</p>
+
+      {r.expectation && (
+        <p className="text-xs text-[var(--text-muted)]">
+          Expects <span className="text-[var(--text-primary)]">{expectationLabel(r.expectation)}</span>
+          {r.confidence != null ? ` (${r.confidence}% confident)` : ""}
+          {" — recorded to be scored, not to be traded."}
+        </p>
+      )}
+
+      {r.invalidator && (
+        <p className="text-xs text-[var(--text-muted)]">Wrong if: {r.invalidator}</p>
+      )}
+    </div>
   );
 }
 
@@ -120,6 +173,8 @@ function TickerRead({ m }: { m: MarketMechanics }) {
           {m.what_to_watch.map((w) => <li key={w}>{w}</li>)}
         </ul>
       )}
+
+      {m.tape_read && <AiRead r={m.tape_read} />}
 
       <button
         type="button"

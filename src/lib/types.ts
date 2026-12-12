@@ -2742,6 +2742,31 @@ export interface MechanicsLevel {
   conviction: "very heavy" | "heavy" | "notable";
 }
 
+/** Gemini's reading of the positioning payload, generated once a night by
+ *  `--daily-brief` and cached. ABSENT when the engine has no GEMINI_API_KEY,
+ *  when the call failed, or when the cached read is more than a day old —
+ *  the panel must render perfectly well without it.
+ *
+ *  CONTEXT, and the weakest part of the payload: every other field here is
+ *  computed from the chain, this one is written by a model. The engine's own
+ *  `--ai-verdict-review` scores a model verdict at -0.2197 R over 42 resolved
+ *  picks (INSUFFICIENT_DATA, but pointing the wrong way), which is why this
+ *  is rendered as commentary and labelled as such. */
+export interface TapeReadLLM {
+  ticker: string;
+  /** 2-4 sentences of plain English, capped at 700 chars by the engine. */
+  read: string;
+  /** How it expects the next session to BEHAVE - the one falsifiable field,
+   *  recorded so `--tape-read-review` can score it. null when the model
+   *  returned something outside the four labels. */
+  expectation: "PINNED" | "TREND_UP" | "TREND_DOWN" | "VOLATILE" | null;
+  confidence: number | null;
+  invalidator: string | null;
+  model: string;
+  caveat: string;
+  as_of: string | null;
+}
+
 export interface MarketMechanics {
   ticker: string;
   /** May be OLDER than today when that night's --dealer-flow has not run.
@@ -2782,6 +2807,8 @@ export interface MarketMechanics {
     regime_code: string | null;
     vanna_code: string | null;
   };
+  /** Absent whenever there is no cached LLM read. */
+  tape_read?: TapeReadLLM | null;
 }
 
 export interface MarketMechanicsIndexes {
